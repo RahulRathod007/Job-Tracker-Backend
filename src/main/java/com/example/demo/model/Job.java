@@ -2,7 +2,6 @@
 //
 //import jakarta.persistence.*;
 //import jakarta.validation.constraints.NotBlank;
-//import jakarta.validation.constraints.NotNull;
 //import jakarta.validation.constraints.Positive;
 //import lombok.*;
 //import java.util.Date;
@@ -37,6 +36,10 @@
 //	@Column(name = "company_name")
 //	private String companyName;
 //
+//	// NEW — Job Type: Full Time, Part Time, Internship, Remote, Contract
+//	@Column(name = "job_type")
+//	private String jobType;
+//
 //	@Temporal(TemporalType.DATE)
 //	@Column(name = "posted_date")
 //	private Date postedDate;
@@ -50,7 +53,6 @@
 //	@JsonIgnoreProperties("job")
 //	private List<Application> applications;
 //}
-
 
 
 package com.example.demo.model;
@@ -91,13 +93,18 @@ public class Job {
 	@Column(name = "company_name")
 	private String companyName;
 
-	// NEW — Job Type: Full Time, Part Time, Internship, Remote, Contract
+	// Job Type — Full Time, Part Time, Internship, Remote, Contract
 	@Column(name = "job_type")
 	private String jobType;
 
 	@Temporal(TemporalType.DATE)
 	@Column(name = "posted_date")
 	private Date postedDate;
+
+	// NEW — Application Deadline
+	@Temporal(TemporalType.DATE)
+	@Column(name = "deadline")
+	private Date deadline;
 
 	@ManyToOne
 	@JoinColumn(name = "employer_id")

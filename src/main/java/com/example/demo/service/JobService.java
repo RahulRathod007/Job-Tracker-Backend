@@ -40,12 +40,19 @@
 //        return jobRepo.findAll();
 //    }
 //
-//    // Search By Location
+//    // Original — Search By Location (kept for backward compatibility)
 //    public List<Job> searchByLocation(String location) {
 //        return jobRepo.findByLocationContainingIgnoreCase(location);
 //    }
 //
-//    // Update Job
+//    // NEW — Search by keyword (title/company/location) + optional jobType filter
+//    public List<Job> searchJobs(String keyword, String jobType) {
+//        String kw = (keyword == null || keyword.isBlank()) ? "" : keyword.trim();
+//        String jt = (jobType == null || jobType.isBlank() || jobType.equalsIgnoreCase("all")) ? null : jobType.trim();
+//        return jobRepo.searchJobs(kw, jt);
+//    }
+//
+//    // Update Job — now also saves jobType (NEW)
 //    public Job updateJob(Integer id, Job updatedJob) {
 //
 //        Job job = jobRepo.findById(id)
@@ -56,6 +63,7 @@
 //        job.setSalary(updatedJob.getSalary());
 //        job.setLocation(updatedJob.getLocation());
 //        job.setCompanyName(updatedJob.getCompanyName());
+//        job.setJobType(updatedJob.getJobType()); // NEW
 //
 //        return jobRepo.save(job);
 //    }
@@ -68,7 +76,6 @@
 //        jobRepo.deleteById(id);
 //    }
 //}
-
 
 
 package com.example.demo.service;
@@ -90,7 +97,6 @@ public class JobService {
     private final JobRepository jobRepo;
     private final UserRepository userRepo;
 
-    // Constructor Injection
     public JobService(JobRepository jobRepo, UserRepository userRepo) {
         this.jobRepo = jobRepo;
         this.userRepo = userRepo;
@@ -98,13 +104,10 @@ public class JobService {
 
     // Post Job
     public Job postJob(Job job, Integer employerId) {
-
         User employer = userRepo.findById(employerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Employer not found"));
-
         job.setEmployer(employer);
         job.setPostedDate(new Date());
-
         return jobRepo.save(job);
     }
 
@@ -113,21 +116,25 @@ public class JobService {
         return jobRepo.findAll();
     }
 
-    // Original — Search By Location (kept for backward compatibility)
+    // Search By Location (kept for backward compatibility)
     public List<Job> searchByLocation(String location) {
         return jobRepo.findByLocationContainingIgnoreCase(location);
     }
 
-    // NEW — Search by keyword (title/company/location) + optional jobType filter
+    // Search by keyword (title, company, location) + optional jobType filter
     public List<Job> searchJobs(String keyword, String jobType) {
         String kw = (keyword == null || keyword.isBlank()) ? "" : keyword.trim();
         String jt = (jobType == null || jobType.isBlank() || jobType.equalsIgnoreCase("all")) ? null : jobType.trim();
+
+        if (kw.isEmpty() && jt == null) {
+            return jobRepo.findAll();
+        }
+
         return jobRepo.searchJobs(kw, jt);
     }
 
-    // Update Job — now also saves jobType (NEW)
+    // Update Job — also saves jobType and deadline (NEW)
     public Job updateJob(Integer id, Job updatedJob) {
-
         Job job = jobRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Job not found"));
 
@@ -136,7 +143,8 @@ public class JobService {
         job.setSalary(updatedJob.getSalary());
         job.setLocation(updatedJob.getLocation());
         job.setCompanyName(updatedJob.getCompanyName());
-        job.setJobType(updatedJob.getJobType()); // NEW
+        job.setJobType(updatedJob.getJobType());
+        job.setDeadline(updatedJob.getDeadline()); // NEW
 
         return jobRepo.save(job);
     }
