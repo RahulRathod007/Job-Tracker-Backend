@@ -2,7 +2,6 @@ package com.example.demo.service;
 
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
@@ -19,11 +18,14 @@ public class ApplicationService {
 	private final ApplicationRepository appRepo;
 	private final JobRepository jobRepo;
 	private final UserRepository userRepo;
+	private final EmailService emailService;   // ← NEW
 
-	public ApplicationService(ApplicationRepository appRepo, JobRepository jobRepo, UserRepository userRepo) {
-		this.appRepo = appRepo;
-		this.jobRepo = jobRepo;
-		this.userRepo = userRepo;
+	public ApplicationService(ApplicationRepository appRepo, JobRepository jobRepo,
+	                           UserRepository userRepo, EmailService emailService) {
+		this.appRepo       = appRepo;
+		this.jobRepo       = jobRepo;
+		this.userRepo      = userRepo;
+		this.emailService  = emailService;     // ← NEW
 	}
 
 	public Application applyJob(Integer jobId, Integer userId) {
@@ -47,10 +49,32 @@ public class ApplicationService {
 		return appRepo.findByJobJobId(jobId);
 	}
 
-	public Application updateStatus(Integer applicationId, String status) {
+	// ── Modified: sends email whenever status changes ─────────────
+	public Application updateStatus(Integer applicationId, String newStatus) {
 		Application app = appRepo.findById(applicationId)
 				.orElseThrow(() -> new RuntimeException("Application not found with id: " + applicationId));
-		app.setStatus(status);
-		return appRepo.save(app);
+
+		String oldStatus = app.getStatus();
+		app.setStatus(newStatus);
+		Application saved = appRepo.save(app);
+
+		// Send email only if status actually changed
+		if (!newStatus.equalsIgnoreCase(oldStatus)) {
+			User   jobSeeker = app.getJobSeeker();
+			Job    job       = app.getJob();
+			String company   = (job.getCompanyName() != null && !job.getCompanyName().isBlank())
+			                   ? job.getCompanyName() : "the employer";
+
+			// @Async — fires in background, does NOT slow down the API response
+			emailService.sendStatusUpdateEmail(
+				jobSeeker.getEmail(),
+				jobSeeker.getName(),
+				job.getTitle(),
+				company,
+				newStatus
+			);
+		}
+
+		return saved;
 	}
 }
